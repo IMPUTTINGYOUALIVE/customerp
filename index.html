@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>StaticSearch</title>
+
+<style>
+body{
+  font-family:Arial;
+  background:#121212;
+  color:white;
+  text-align:center;
+  padding-top:120px;
+}
+
+input{
+  width:420px;
+  padding:14px;
+  border-radius:30px;
+  border:none;
+  font-size:18px;
+  outline:none;
+}
+
+button{
+  padding:12px 20px;
+  border:none;
+  border-radius:20px;
+  background:#4a8cff;
+  color:white;
+  cursor:pointer;
+  margin-left:10px;
+}
+
+select{
+  padding:10px;
+  border-radius:10px;
+  margin-left:10px;
+}
+
+#results{
+  margin-top:50px;
+  width:700px;
+  margin-left:auto;
+  margin-right:auto;
+  text-align:left;
+}
+
+.result{
+  margin-bottom:25px;
+}
+
+.result a{
+  color:#8ab4f8;
+  font-size:18px;
+  text-decoration:none;
+}
+
+.result p{
+  color:#bdbdbd;
+}
+</style>
+</head>
+
+<body>
+
+<h1>StaticSearch</h1>
+
+<input id="searchBox" placeholder="Search the web">
+
+<select id="provider">
+  <option value="serper">Serper</option>
+  <option value="scraperapi">ScraperAPI</option>
+</select>
+
+<button onclick="search()">Search</button>
+
+<div id="results"></div>
+
+<script>
+async function search(){
+
+  const query = document.getElementById("searchBox").value;
+  const provider = document.getElementById("provider").value;
+  const resultsDiv = document.getElementById("results");
+
+  resultsDiv.innerHTML="Searching...";
+  let results=[];
+
+  try{
+
+    if(provider==="serper"){
+      const res = await fetch("https://google.serper.dev/search",{
+        method:"POST",
+        headers:{
+          "X-API-KEY":"aa8663eb011a322f5eb7fee44aba088ce3f839af",
+          "Content-Type":"application/json"
+        },
+        body:JSON.stringify({q:query})
+      });
+      const data = await res.json();
+      results = data.organic.map(r=>({
+        title:r.title,
+        link:r.link,
+        snippet:r.snippet
+      }));
+    }
+
+    else if(provider==="scraperapi"){
+      const res = await fetch(
+        `https://api.scraperapi.com/structured/google/search?api_key=cd378b99a010123a6c5b8f21906c2378&query=${encodeURIComponent(query)}`
+      );
+      const data = await res.json();
+      results = data.organic_results.map(r=>({
+        title:r.title,
+        link:r.link,
+        snippet:r.snippet
+      }));
+    }
+
+    resultsDiv.innerHTML="";
+    results.slice(0,10).forEach(r=>{
+      const div=document.createElement("div");
+      div.className="result";
+      div.innerHTML=`
+        <a href="${r.link}" target="_blank">${r.title}</a>
+        <p>${r.snippet}</p>
+      `;
+      resultsDiv.appendChild(div);
+    });
+
+  }catch(e){
+    console.error(e);
+    resultsDiv.innerHTML="Search failed.";
+  }
+
+}
+</script>
+
+</body>
+</html>
